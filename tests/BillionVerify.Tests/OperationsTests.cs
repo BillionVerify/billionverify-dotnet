@@ -193,13 +193,44 @@ public class OperationsTests
 
     [Theory]
     [InlineData(-1)]
-    [InlineData(301)]
-    public async Task GetFileJobStatus_refuses_a_timeout_outside_0_to_300(int seconds)
+    [InlineData(91)]
+    public async Task GetFileJobStatus_refuses_a_timeout_outside_0_to_90(int seconds)
     {
         var handler = new FakeHandler((_, _) => throw new InvalidOperationException());
         var (client, _) = T.Client(handler);
         await Assert.ThrowsAsync<ValidationException>(() => client.GetFileJobStatusAsync("j1", seconds));
         Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task GetFileJobStatus_accepts_90_and_reads_the_file_name()
+    {
+        var handler = new FakeHandler(T.Ok("{\"task_id\":\"j1\",\"status\":\"completed\",\"file_name\":\"emails.csv\"}"));
+        var (client, _) = T.Client(handler);
+        var status = await client.GetFileJobStatusAsync("j1", 90);
+        Assert.Equal("/v1/verify/file/j1?timeout=90", handler.Requests[0].PathAndQuery);
+        Assert.Equal("emails.csv", status.FileName);
+    }
+
+    [Fact]
+    public async Task ListFileJobs_sends_paging_and_returns_the_page()
+    {
+        var handler = new FakeHandler(
+            T.Ok("{\"items\":[{\"task_id\":\"j1\",\"status\":\"completed\",\"file_name\":\"emails.csv\",\"valid_emails\":8,\"completed_at\":null}],\"has_more\":true,\"next_cursor\":\"c2\"}"),
+            T.Ok("{\"items\":[],\"has_more\":false}"));
+        var (client, _) = T.Client(handler);
+        var page = await client.ListFileJobsAsync(new ListFileJobsOptions { Limit = 5, Status = "completed", Cursor = "c1" });
+        Assert.Equal("/v1/verify/file?limit=5&status=completed&cursor=c1", handler.Requests[0].PathAndQuery);
+        Assert.Equal("emails.csv", page.Items[0].FileName);
+        Assert.Equal(8, page.Items[0].ValidEmails);
+        Assert.Null(page.Items[0].CompletedAt);
+        Assert.True(page.HasMore);
+        Assert.Equal("c2", page.NextCursor);
+
+        var empty = await client.ListFileJobsAsync();
+        Assert.Equal("/v1/verify/file", handler.Requests[1].PathAndQuery);
+        Assert.Empty(empty.Items);
+        await Assert.ThrowsAsync<ValidationException>(() => client.ListFileJobsAsync(new ListFileJobsOptions { Limit = 101 }));
     }
 
     [Fact]

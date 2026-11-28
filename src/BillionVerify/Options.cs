@@ -76,6 +76,16 @@ public sealed record DomainSearchBatchOptions
     public string? ColumnMapJson { get; init; }
 }
 
+public sealed record ListFileJobsOptions
+{
+    /// <summary>1-100, server default 20.</summary>
+    public int? Limit { get; init; }
+    /// <summary>preparing, pending, running, processing, merging, paused, completed, completed_with_warning, failed or cancelled.</summary>
+    public string? Status { get; init; }
+    /// <summary>The <c>NextCursor</c> of the previous page.</summary>
+    public string? Cursor { get; init; }
+}
+
 public sealed record ListDomainSearchBatchesOptions
 {
     /// <summary>1-100, server default 20.</summary>

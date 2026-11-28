@@ -20,6 +20,10 @@ public static class WebhookEvents
 {
     public const string FileCompleted = "file.completed";
     public const string FileFailed = "file.failed";
+    /// <summary>A domain search ended: completed, completed_with_warning or failed (<c>data.status</c>).</summary>
+    public const string DomainSearchCompleted = "domain_search.completed";
+    /// <summary>A batch domain search ended: completed, completed_with_warning or failed (<c>data.status</c>).</summary>
+    public const string DomainSearchBatchCompleted = "domain_search.batch_completed";
 }
 
 public sealed record DomainReputation
@@ -136,6 +140,8 @@ public sealed record FileJobRuntimeHints
 public sealed record FileJobStatus
 {
     [JsonPropertyName("task_id")] public string TaskId { get; init; } = "";
+    /// <summary>Original name of the uploaded file.</summary>
+    [JsonPropertyName("file_name")] public string? FileName { get; init; }
     /// <summary>preparing, pending, running, processing, merging, paused, completed, completed_with_warning, failed or cancelled.</summary>
     [JsonPropertyName("status")] public string Status { get; init; } = "";
     [JsonPropertyName("stage")] public string? Stage { get; init; }
@@ -259,6 +265,37 @@ public sealed record DomainSearchBatch
     [JsonPropertyName("max_pages")] public int? MaxPages { get; init; }
     [JsonPropertyName("progress")] public DomainSearchBatchProgress? Progress { get; init; }
     [JsonPropertyName("credits_charged")] public int CreditsCharged { get; init; }
+}
+
+/// <summary>One job in <c>GET /v1/verify/file</c>: a subset of <see cref="FileJobStatus"/>.</summary>
+public sealed record FileJobListItem
+{
+    [JsonPropertyName("task_id")] public string TaskId { get; init; } = "";
+    [JsonPropertyName("status")] public string Status { get; init; } = "";
+    [JsonPropertyName("file_name")] public string? FileName { get; init; }
+    [JsonPropertyName("progress")] public int Progress { get; init; }
+    [JsonPropertyName("total_emails")] public int TotalEmails { get; init; }
+    [JsonPropertyName("processed_emails")] public int ProcessedEmails { get; init; }
+    [JsonPropertyName("valid_emails")] public int ValidEmails { get; init; }
+    [JsonPropertyName("invalid_emails")] public int InvalidEmails { get; init; }
+    [JsonPropertyName("role_emails")] public int RoleEmails { get; init; }
+    [JsonPropertyName("catchall_emails")] public int CatchallEmails { get; init; }
+    [JsonPropertyName("unknown_emails")] public int UnknownEmails { get; init; }
+    [JsonPropertyName("risky_emails")] public int RiskyEmails { get; init; }
+    [JsonPropertyName("disposable_emails")] public int DisposableEmails { get; init; }
+    [JsonPropertyName("started_at")] public DateTimeOffset? StartedAt { get; init; }
+    [JsonPropertyName("completed_at")] public DateTimeOffset? CompletedAt { get; init; }
+    [JsonPropertyName("error_message")] public string? ErrorMessage { get; init; }
+    [JsonPropertyName("result_download_available")] public bool ResultDownloadAvailable { get; init; }
+    [JsonPropertyName("download_url")] public string? DownloadUrl { get; init; }
+}
+
+/// <summary>One page of file jobs, newest first.</summary>
+public sealed record FileJobPage
+{
+    [JsonPropertyName("items")] public IReadOnlyList<FileJobListItem> Items { get; init; } = Array.Empty<FileJobListItem>();
+    [JsonPropertyName("has_more")] public bool HasMore { get; init; }
+    [JsonPropertyName("next_cursor")] public string? NextCursor { get; init; }
 }
 
 public sealed record DomainSearchBatchPage

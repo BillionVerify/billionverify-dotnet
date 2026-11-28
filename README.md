@@ -75,8 +75,13 @@ var upload = await client.UploadFileAsync("emails.csv", new FileUploadOptions { 
 var job = await client.WaitForFileJobAsync(upload.TaskId);
 Console.WriteLine($"{job.Status}: {job.ValidEmails} valid of {job.TotalEmails}");
 
-// Or poll yourself; timeoutSeconds (0-300) holds the request open until the job ends
+// Or poll yourself; timeoutSeconds (0-90) holds the request open and it returns as soon as the job ends or pauses
 var status = await client.GetFileJobStatusAsync(upload.TaskId, timeoutSeconds: 30);
+Console.WriteLine(status.FileName);
+
+// Jobs, newest first (one page; pass NextCursor as Cursor while HasMore)
+var jobs = await client.ListFileJobsAsync(new ListFileJobsOptions { Limit = 20, Status = "completed" });
+foreach (var j in jobs.Items) Console.WriteLine($"{j.TaskId} {j.FileName} {j.Status}");
 
 // Download the results as CSV, optionally only some statuses
 await using var file = File.Create("valid.csv");
@@ -118,12 +123,15 @@ var health = await client.HealthCheckAsync(); // needs no API key
 
 ```csharp
 var hook = await client.CreateWebhookAsync("https://your-app.example/webhooks/billionverify",
-    new[] { WebhookEvents.FileCompleted, WebhookEvents.FileFailed });
+    new[] { WebhookEvents.FileCompleted, WebhookEvents.FileFailed,
+            WebhookEvents.DomainSearchCompleted, WebhookEvents.DomainSearchBatchCompleted });
 // hook.Secret is shown once; store it.
 
 var hooks = await client.ListWebhooksAsync();
 await client.DeleteWebhookAsync(hook.Id);
 ```
+
+`DomainSearchCompleted` (`domain_search.completed`) fires when a domain search ends and `DomainSearchBatchCompleted` (`domain_search.batch_completed`) when a batch ends; both are sent for `completed`, `completed_with_warning` and `failed`, told apart by `data.status`. Every delivery carries an `X-Webhook-Delivery-ID` header; failed deliveries are retried, so handle the same ID arriving more than once.
 
 Check the signature of every delivery against the raw request body. The signature covers `{X-Webhook-Timestamp}.{raw body}`, and timestamps more than five minutes old are refused:
 
@@ -152,7 +160,7 @@ Every error is a `BillionVerifyException` with `Code`, `StatusCode`, `Details` a
 
 | Exception | When |
 | --- | --- |
-| `ValidationException` | 400, or a request the SDK refused to send (more than 50 emails, a timeout outside 0-300, ...) |
+| `ValidationException` | 400, or a request the SDK refused to send (more than 50 emails, a timeout outside 0-90, ...) |
 | `AuthenticationException` | 401, or an empty API key |
 | `InsufficientCreditsException` | 402 |
 | `NotFoundException` | 404 |

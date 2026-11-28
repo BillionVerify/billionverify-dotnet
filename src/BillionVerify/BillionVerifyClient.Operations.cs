@@ -127,8 +127,9 @@ public sealed partial class BillionVerifyClient
     }
 
     /// <summary>
-    /// Status and progress of a file job. <c>GET /v1/verify/file/{job_id}</c>. <paramref name="timeoutSeconds"/> (0-300)
-    /// makes the server hold the request until the job ends or the time is up.
+    /// Status and progress of a file job. <c>GET /v1/verify/file/{job_id}</c>. <paramref name="timeoutSeconds"/> (0-90)
+    /// makes the server hold the request until the job is completed, completed_with_warning, failed, cancelled or paused,
+    /// or the time is up; the status is the same full object either way.
     /// </summary>
     public Task<FileJobStatus> GetFileJobStatusAsync(string jobId, int? timeoutSeconds = null, CancellationToken cancellationToken = default)
     {
@@ -137,9 +138,9 @@ public sealed partial class BillionVerifyClient
         TimeSpan? requestTimeout = null;
         if (timeoutSeconds is { } t)
         {
-            if (t < 0 || t > 300)
+            if (t < 0 || t > 90)
             {
-                throw new ValidationException("timeout must be between 0 and 300 seconds");
+                throw new ValidationException("timeout must be between 0 and 90 seconds");
             }
             if (t > 0)
             {
@@ -356,6 +357,23 @@ public sealed partial class BillionVerifyClient
         }
         return SendJsonAsync<DomainSearchBatchCreated>(
             new RequestSpec(HttpMethod.Post, "/v1/domain/search/batch", Content: () => Multipart(file, fileName, fields)), cancellationToken);
+    }
+
+    /// <summary>One page of file jobs, newest first. <c>GET /v1/verify/file</c>. Pass <c>NextCursor</c> as the cursor while <c>HasMore</c>.</summary>
+    public Task<FileJobPage> ListFileJobsAsync(ListFileJobsOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var query = new List<KeyValuePair<string, string>>();
+        if (options?.Limit is { } limit)
+        {
+            if (limit < 1 || limit > 100)
+            {
+                throw new ValidationException("limit must be between 1 and 100");
+            }
+            query.Add(new("limit", limit.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        if (!string.IsNullOrEmpty(options?.Status)) query.Add(new("status", options!.Status!));
+        if (!string.IsNullOrEmpty(options?.Cursor)) query.Add(new("cursor", options!.Cursor!));
+        return SendJsonAsync<FileJobPage>(new RequestSpec(HttpMethod.Get, "/v1/verify/file", Query: query), cancellationToken);
     }
 
     /// <summary>One page of batch searches. <c>GET /v1/domain/search/batch</c>.</summary>
