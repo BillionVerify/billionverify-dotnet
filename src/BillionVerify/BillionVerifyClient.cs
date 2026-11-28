@@ -8,7 +8,7 @@ namespace BillionVerify;
 public sealed partial class BillionVerifyClient : IDisposable
 {
     public const string DefaultBaseUrl = "https://api.billionverify.com";
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
 
     private const string ApiKeyHeader = "BV-API-KEY";
     private const int MaxRedirects = 5;

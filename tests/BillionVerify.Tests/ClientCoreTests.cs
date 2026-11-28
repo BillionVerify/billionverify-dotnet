@@ -35,7 +35,7 @@ public class ClientCoreTests
         Assert.True(result.IsDeliverable);
         var request = Assert.Single(handler.Requests);
         Assert.Equal("test-key", request.Headers["BV-API-KEY"]);
-        Assert.StartsWith("billionverify-dotnet/1.0.0", request.Headers["User-Agent"]);
+        Assert.StartsWith($"billionverify-dotnet/{BillionVerifyClient.Version}", request.Headers["User-Agent"]);
         Assert.False(request.Headers.ContainsKey("EV-API-KEY"));
         Assert.Equal("application/json", request.ContentType);
     }
