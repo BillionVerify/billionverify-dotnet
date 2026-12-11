@@ -6,6 +6,8 @@ The official .NET client for the [BillionVerify](https://billionverify.com) emai
 - Every operation of the API, `async` with `CancellationToken`.
 - Typed exceptions, retries with `Retry-After`, and a webhook signature check.
 
+Need to check a list without writing code? The free [BillionVerify Email Checker](https://billionverify.com/email-checker) checks lists of up to 1,000 addresses: it tests format, domain mail records, disposable domains and role names. No sign-up or credit card needed.
+
 ## Install
 
 ```bash
@@ -207,6 +209,11 @@ For each release:
 1. Set `<Version>` in `src/BillionVerify/BillionVerify.csproj` and `BillionVerifyClient.Version` to the new number (a test fails when they differ), and add a section to `CHANGELOG.md`.
 2. Commit, then tag and push: `git tag v1.0.1 && git push origin main v1.0.1`.
 3. The `Release` workflow checks that the tag equals the version, runs the tests, packs, trades its GitHub identity for a short-lived key with `NuGet/login@v1`, and pushes the `.nupkg` and `.snupkg`.
+
+## Related links
+
+- [BillionVerify Email Checker](https://billionverify.com/email-checker): free email checker to check if an email address is valid
+- [BillionVerify API documentation](https://billionverify.com/docs)
 
 ## License
 
